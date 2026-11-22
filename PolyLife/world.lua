@@ -20,7 +20,6 @@ local rebuild_queue = {}
 local rebuild_queue_set = {}
 local generated_chunks = {}
 local generation_queue = {}
-local generation_queue_count = 0
 
 local CHUNKS_PER_FRAME = 1
 
@@ -42,7 +41,6 @@ local function queue_chunk(cx, cy, cz)
   end
 
   generation_queue[key] = {cx = cx, cy = cy, cz = cz, key = key}
-  generation_queue_count = generation_queue_count + 1
 end
 
 local function process_generation_queue()
@@ -63,7 +61,6 @@ local function process_generation_queue()
 
       if math.abs(dx) > LOAD_RADIUS or math.abs(dz) > LOAD_RADIUS then
         generation_queue[key] = nil
-        generation_queue_count = generation_queue_count - 1
       else
         local distance = dx * dx + dz * dz
 
@@ -84,7 +81,6 @@ local function process_generation_queue()
     end
 
     generation_queue[best_key] = nil
-    generation_queue_count = generation_queue_count - 1
 
     local chunk = Chunk.new(best_request.cx, best_request.cy, best_request.cz)
     chunk:generate()
@@ -495,7 +491,6 @@ function World.createPlayerCollider(x, y, z)
 
     if generation_queue[key] then
       generation_queue[key] = nil
-      generation_queue_count = generation_queue_count - 1
     end
   end
 
