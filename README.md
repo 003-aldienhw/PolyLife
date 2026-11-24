@@ -5,7 +5,7 @@
 
 <h2 align="left">Description</h2>
 
-<p>This is a game I created to learn about LÖVR (Lua Framework). This project still under development, not fully done yet. But don't worry, I will try to finish it if I have time.</p>
+<p>This is a game I created to learn about LÖVR (Lua Framework). This project still under development, not fully done yet.</p>
 
 <p>For further information about LÖVR, visit its official website: https://lovr.org</p>
 
