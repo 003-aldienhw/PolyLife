@@ -39,6 +39,7 @@ Polylife
 ```
 
 <h2 align="left">How to run (If interested)</h2>
+> ⚠️ Warning: The game may contain many bugs or some unexpected issues as it is still under development.
 
 - <h3>Clone this repository</h3>
 
