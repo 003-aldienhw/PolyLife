@@ -15,8 +15,6 @@
 - `b`         => Spawn boxes
 - `lshift`    => Sprint
 - `lctrl`     => Walk
-- `esc`       => Show cursor
-- `backspace` => Hide cursor
 
 <h2 align="left">Game Structure</h2>
 

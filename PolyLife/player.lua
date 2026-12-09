@@ -103,14 +103,6 @@ function Player.update(dt)
         end
     end
 
-    if lovr.system.isKeyDown('escape') then
-        lovr.system.setMouseMode("normal")
-    end
-
-    if lovr.system.isKeyDown('backspace') then
-        lovr.system.setMouseMode("relative")
-    end
-
     collider:setLinearVelocity(vx, vy, vz)
     update_edit_target()
 end
