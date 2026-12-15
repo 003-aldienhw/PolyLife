@@ -2,7 +2,7 @@ local Water = {}
 
 local water_size = 280
 local grid_subdivision = 120
-
+local water_mesh = nil
 
 local function create_uniform_grid(size, subs)
   local step = size / (subs - 1)
@@ -76,8 +76,81 @@ local function get_triangle_height(x, z, size, subs, height_fn, time)
   end
 end
 
-function World.physical_water_height(x, z, time)
+function Water.getHeight()
   return get_triangle_height(x, z, water_size, grid_subdivision, raw_water_height, time)
+end
+
+function Water.load()
+  local vertex_format = {
+    { 'VertexPosition', 'vec3' },
+    { 'VertexColor', 'vec4' }
+  }
+
+  local raw_water_vertices = generate_water_vertices(water_size, grid_subdivision)
+  local formatted_water_vertices = {}
+
+  for i = 1, #raw_water_vertices do
+    local v = raw_water_vertices[i]
+    table.insert(formatted_water_vertices, {v[1], v[2], v[3], 1.0, 1.0, 1.0, 1.0})
+  end
+
+  water_mesh = lovr.graphics.newMesh(vertex_format, formatted_water_vertices)
+end
+
+function Water.update()
+  local fluid_density = 5.0
+  local gravity = 9.81
+  local box_size = 1.0
+  local half_bounds = water_size / 2
+
+  for _, collider in ipairs(box_colliders) do
+    local x, y, z = collider:getPosition()
+    local bottom = y - 0.5
+
+    if math.abs(x) <= half_bounds and math.abs(z) <= half_bounds then
+      local local_water_level = World.physical_water_height(x, z, current_time)
+
+      if bottom < local_water_level then
+        local submerged = math.min(1.0, (local_water_level - bottom) / box_size)
+        local bouyant_force = submerged * (box_size^3) * fluid_density * gravity
+        collider:applyForce(0, bouyant_force, 0)
+
+        local vx, vy, vz = collider:getLinearVelocity()
+        local drag = 2.0 * submerged
+        collider:applyForce(-vx * drag, -vy * drag, -vz * drag)
+
+        local ax, ay, az = collider:getAngularVelocity()
+        collider:applyTorque(-ax * drag, -ay * drag, -az * drag)
+      end
+    end
+  end
+
+  if player_collider then
+    local px, py, pz = player_collider:getPosition()
+    local p_bottom = py - 0.9
+
+    if math.abs(px) <= half_bounds and math.abs(pz) <= half_bounds then
+        local water_lvl = World.physical_water_height(px, pz, current_time)
+
+        if p_bottom < water_lvl then
+            local submerged = math.min(1.0, (water_lvl - p_bottom) / 1.8)
+            local bouyant_force = submerged * 75.0 * 1.2 * gravity
+            player_collider:applyForce(0, bouyant_force, 0)
+
+            if lovr.system.isKeyDown('space') then
+                player_collider:applyForce(0, 450.0, 0)
+            end
+
+            local vx, vy, vz = player_collider:getLinearVelocity()
+            local drag = 3.5 * submerged
+            player_collider:applyForce(-vx * drag, -vy * drag, -vz * drag)
+        end
+    end
+  end
+end
+
+function Water.draw()
+  
 end
 
 return Water
