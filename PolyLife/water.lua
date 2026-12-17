@@ -149,8 +149,10 @@ function Water.update()
   end
 end
 
-function Water.draw()
-  
+function Water.draw(pass)
+  pass:send('is_water', 1.0)
+  pass:setColor(1, 1, 1, 0.55)
+  pass:draw(water_mesh)
 end
 
 return Water

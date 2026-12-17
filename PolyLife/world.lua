@@ -608,10 +608,6 @@ function World.draw(pass, current_time, cameraPos, underwater, edit_target, edit
     end
   end
 
-  pass:send('is_water', 1.0)
-  pass:setColor(1, 1, 1, 0.55)
-  pass:draw(water_mesh)
-
   pass:setShader()
 
   if editing_mode and edit_target then
