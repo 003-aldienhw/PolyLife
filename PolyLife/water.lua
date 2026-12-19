@@ -4,6 +4,9 @@ local water_size = 280
 local grid_subdivision = 120
 local water_mesh = nil
 
+local box_colliders = {}
+local player_collider = nil
+
 local function create_uniform_grid(size, subs)
   local step = size / (subs - 1)
   local half = size / 2
@@ -76,7 +79,7 @@ local function get_triangle_height(x, z, size, subs, height_fn, time)
   end
 end
 
-function Water.getHeight()
+function Water.getHeight(x, z, time)
   return get_triangle_height(x, z, water_size, grid_subdivision, raw_water_height, time)
 end
 
@@ -97,7 +100,7 @@ function Water.load()
   water_mesh = lovr.graphics.newMesh(vertex_format, formatted_water_vertices)
 end
 
-function Water.update()
+function Water.update(dt, current_time)
   local fluid_density = 5.0
   local gravity = 9.81
   local box_size = 1.0
@@ -108,7 +111,7 @@ function Water.update()
     local bottom = y - 0.5
 
     if math.abs(x) <= half_bounds and math.abs(z) <= half_bounds then
-      local local_water_level = World.physical_water_height(x, z, current_time)
+      local local_water_level = Water.getHeight(x, z, current_time)
 
       if bottom < local_water_level then
         local submerged = math.min(1.0, (local_water_level - bottom) / box_size)
@@ -130,7 +133,7 @@ function Water.update()
     local p_bottom = py - 0.9
 
     if math.abs(px) <= half_bounds and math.abs(pz) <= half_bounds then
-        local water_lvl = World.physical_water_height(px, pz, current_time)
+        local water_lvl = Water.getHeight(px, pz, current_time)
 
         if p_bottom < water_lvl then
             local submerged = math.min(1.0, (water_lvl - p_bottom) / 1.8)
