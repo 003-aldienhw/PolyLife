@@ -84,6 +84,92 @@ function Water.getHeight(x, z, time)
 end
 
 function Water.load()
+  master_shader = lovr.graphics.newShader([[
+    out vec3 worldPos;
+    out vec4 vertColor;
+    uniform float time;
+    uniform float is_water;
+
+    vec4 lovrmain() {
+      vec3 pos = VertexPosition.xyz;
+
+      if (is_water > 0.5) {
+        float wave = sin(pos.x * 0.5 + time) * 0.4;
+        wave += cos(pos.z * 0.4 + time * 0.8) * 0.4;
+        wave += sin((pos.x - pos.z) * 1.2 + time * 1.5) * 0.15;
+        pos.y += wave;
+      }
+      
+      worldPos = (Transform * vec4(pos, 1.0)).xyz;
+      vertColor = VertexColor;
+
+      return Projection * View * vec4(worldPos, 1.0);
+    }
+  ]], [[
+    in vec3 worldPos;
+    in vec4 vertColor;
+    uniform float fogDensity;
+    uniform vec3 cameraPos;
+    uniform float is_water;
+
+    vec4 lovrmain() {
+      vec3 dx = dFdx(worldPos);
+      vec3 dy = dFdy(worldPos);
+      vec3 faceNormal = normalize(cross(dx, dy));
+
+      if (is_water < 0.5) {
+        vec3 lightX = mix(vec3(0.18, 0.22, 0.30), vec3(0.35, 0.30, 0.25), faceNormal.x * 0.5 + 0.5);
+        vec3 lightY = mix(vec3(0.12, 0.12, 0.18), vec3(0.45, 0.50, 0.55), faceNormal.y * 0.5 + 0.5);
+        vec3 lightZ = mix(vec3(0.15, 0.20, 0.28), vec3(0.32, 0.35, 0.28), faceNormal.z * 0.5 + 0.5);
+
+        vec3 sunDir = normalize(vec3(0.8, 0.7, 0.4));
+        float sunDot = dot(faceNormal, sunDir);
+        float sunWrapped = pow(sunDot * 0.5 + 0.5, 2.0);
+
+        vec3 sunLight = vec3(0.9, 0.85, 0.7) * sunWrapped * 0.5;
+        vec3 totalLight = lightX * 0.30 + lightY * 0.30 + lightZ * 0.30 + sunLight;
+        totalLight = clamp(totalLight, 0.0, 1.0);
+        vec4 baseColor = vec4((Color.rgb * vertColor.rgb) * totalLight, Color.a * vertColor.a);
+
+        if (fogDensity > 0.0) {
+          float dist = distance(worldPos, cameraPos);
+          float fogAmount = clamp(1.0 - exp(-dist * fogDensity), 0.0, 1.0);
+          vec3 fogColor = vec3(0.02, 0.12, 0.25);
+          return vec4(mix(baseColor.rgb, fogColor, fogAmount), baseColor.a);
+        }
+        
+        return baseColor;
+      }
+      vec3 sunDir = normalize(vec3(0.6, 0.7, 0.4));
+      float sunDiff = max(dot(faceNormal, sunDir), 0.0);
+
+      vec3 fillDir = normalize(vec3(-0.6, -0.5, -0.6));
+      float fillDiff = max(dot(faceNormal, fillDir), 0.0);
+      float skyDiff = max(faceNormal.y, 0.0);
+      float facetLight = (sunDiff * 0.55) + (fillDiff * 0.35) + (skyDiff * 0.25) + 0.15;
+
+      vec3 waterBase = vec3(0.05, 0.45, 0.65) * facetLight;
+      vec3 viewDir = normalize(cameraPos - worldPos);
+      vec3 reflectDir = reflect(-sunDir, faceNormal);
+
+      float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+      vec3 sunSpecular = vec3(0.8, 0.95, 1.0) * spec * 1.0;
+      float fresnel = pow(1.0 - max(dot(viewDir, faceNormal), 0.0), 2.5);
+
+      vec3 skyReflect = vec3(0.3, 0.6, 0.85) * fresnel * 0.4;
+      vec4 finalWater = vec4(waterBase + sunSpecular + skyReflect, 0.55);
+
+      if (fogDensity > 0.0) {
+        float dist = distance(worldPos, cameraPos);
+        float fogAmount = clamp(1.0 - exp(-dist * fogDensity), 0.0, 1.0);
+        vec3 fogColor = vec3(0.02, 0.12, 0.25);
+        return vec4(mix(finalWater.rgb, fogColor, fogAmount), finalWater.a);
+      }
+      
+      return finalWater;
+    }
+  ]])
+
   local vertex_format = {
     { 'VertexPosition', 'vec3' },
     { 'VertexColor', 'vec4' }
